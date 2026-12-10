@@ -19,7 +19,7 @@ from market_model import config
 
 IST = ZoneInfo("Asia/Kolkata")
 SESSION_FINAL = time(16, 0)   # close is 15:30; leave Yahoo time to settle
-HISTORY = "3y"                # far more than the longest feature window
+START = "2016-09-26"          # same start as training: obv_norm depends on it
 COLUMNS = ["Date", "Close", "High", "Low", "Open", "Volume", "ticker"]
 
 
@@ -30,9 +30,9 @@ def completed_only(df: pd.DataFrame, now: datetime) -> pd.DataFrame:
     return df[df["Date"] <= last_allowed]
 
 
-def download(tickers: list[str], period: str = HISTORY, now: datetime | None = None) -> pd.DataFrame:
+def download(tickers: list[str], now: datetime | None = None) -> pd.DataFrame:
     """Adjusted daily prices in long format: one row per (ticker, date)."""
-    wide = yf.download(tickers, period=period, interval="1d", auto_adjust=True,
+    wide = yf.download(tickers, start=START, interval="1d", auto_adjust=True,
                        progress=False, group_by="ticker", threads=True)
     frames = [wide[t].dropna(subset=["Close"]).assign(ticker=t)
               for t in tickers if t in wide.columns.get_level_values(0)]
@@ -47,16 +47,17 @@ def universe() -> list[str]:
     return pd.read_csv(config.CONSTITUENTS_FILE)["yf_ticker"].tolist()
 
 
-def fetch_market(period: str = HISTORY) -> dict:
+def fetch_market() -> dict:
     """Everything build_features() needs, freshly downloaded."""
-    tickers = universe()
-    stocks = download(tickers, period)
+    # Wipro left the NIFTY 50 but is still part of the IT sector average, as in training
+    tickers = universe() + ["WIPRO.NS"]
+    stocks = download(tickers)
     missing = sorted(set(tickers) - set(stocks["ticker"]))
     if missing:
         print(f"Warning: no data for {missing}")
     return {"ohlcv": stocks,
-            "index": download([config.INDEX_TICKER], period),
-            "vix": download([config.VIX_TICKER], period),
+            "index": download([config.INDEX_TICKER]),
+            "vix": download([config.VIX_TICKER]),
             "constituents": pd.read_csv(config.CONSTITUENTS_FILE)}
 
 
