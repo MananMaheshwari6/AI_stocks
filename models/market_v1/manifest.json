@@ -1,0 +1,52 @@
+{
+  "version": "v1",
+  "features": [
+    "return_1d",
+    "close_to_ma10",
+    "close_to_ma20",
+    "close_to_ma50",
+    "rsi_14",
+    "macd_norm",
+    "macd_signal_norm",
+    "macd_diff_norm",
+    "volatility_21d",
+    "momentum_5d",
+    "momentum_10d",
+    "momentum_20d",
+    "obv_norm",
+    "atr_norm",
+    "nifty_return_1d",
+    "india_vix",
+    "excess_return_vs_nifty",
+    "sector_avg_return",
+    "excess_return_vs_sector"
+  ],
+  "classes": {
+    "0": "SELL",
+    "1": "HOLD",
+    "2": "BUY"
+  },
+  "label": {
+    "profit_target": 0.02,
+    "stop_loss": 0.02,
+    "horizon_days": 5
+  },
+  "split": {
+    "train_end": "2022-12-20",
+    "validation": [
+      "2023-01-01",
+      "2023-12-20"
+    ],
+    "test_start": "2024-01-01"
+  },
+  "test_scores": {
+    "rows": 34075,
+    "accuracy": 0.3987,
+    "macro_f1": 0.392,
+    "mcc": 0.0982
+  },
+  "sha256": {
+    "model.json": "529cff530e57029ddfd29317b0a25c02b4190f1826212aa5fb8f769e401e8f76",
+    "test_predictions.csv": "9d0682bbe6b93801a0568cc09f6c5137e7b7090a2138a23e668e5a081c68a44f"
+  }
+}
