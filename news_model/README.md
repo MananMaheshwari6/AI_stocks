@@ -52,6 +52,18 @@ claim better predictions.
   day's close. Faster use of news cannot be tested with this data.
 - FinBERT had no Indian training; FinBERT-India is the fairer rival.
 
+## Live news
+
+`python -m news_model.live_news` collects headlines from the public RSS feeds of
+six publishers and scores them. Feeds hold only a day or two, so run it
+regularly; it keeps everything it has seen in `data/news/live_raw.parquet`.
+
+First live check, 8-10 December 2026: 50 (headline, company) pairs, labelled by
+Claude before scoring. Right: ours 36, FinBERT 34, FinBERT-India 33. Far too few
+to separate the models; this shows the pipeline works, not which is better.
+Seen misses: partnerships and deals called neutral, "subdued premium growth"
+called positive.
+
 ## How it was built
 
 1. `clean_news.py`: 311,055 articles to 49,214 (headline, company) rows.

@@ -77,3 +77,15 @@ def test_no_story_is_in_two_splits():
     data = load()
     assert data.groupby(data["headline"].map(story_key))["split"].nunique().max() == 1
     assert set(data["split"]) == {"train", "val", "test"}
+
+
+def test_live_feed_keeps_indian_time_and_skips_unusable_items():
+    from news_model.live_news import parse
+    feed = b"""<rss><channel>
+      <item><title>Infosys wins $2 billion deal</title><pubDate>Thu, 10 Dec 2026 20:00:00 +0000</pubDate><link>x</link></item>
+      <item><title>Headline without any time</title></item>
+      <item><title>Headline from the future</title><pubDate>Sat, 12 Dec 2026 10:00:00 +0530</pubDate></item>
+    </channel></rss>"""
+    rows = parse(feed, "x", pd.Timestamp("2026-12-11 09:00", tz="Asia/Kolkata"))
+    assert [r["headline"] for r in rows] == ["Infosys wins $2 billion deal"]
+    assert rows[0]["date"] == pd.Timestamp("2026-12-11")         # 01:30 the next day in India
