@@ -9,7 +9,7 @@ Usage:
     python -m market_model.fetch_live        # refresh the cache in data/live
 """
 
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -21,6 +21,14 @@ IST = ZoneInfo("Asia/Kolkata")
 SESSION_FINAL = time(16, 0)   # close is 15:30; leave Yahoo time to settle
 START = "2016-09-26"          # same start as training: obv_norm depends on it
 COLUMNS = ["Date", "Close", "High", "Low", "Open", "Volume", "ticker"]
+
+
+def last_expected_session(now: datetime) -> pd.Timestamp:
+    """Latest weekday whose session has finished (holidays are not known here)."""
+    day = now.date() if now.time() >= SESSION_FINAL else now.date() - timedelta(days=1)
+    while day.weekday() >= 5:
+        day -= timedelta(days=1)
+    return pd.Timestamp(day)
 
 
 def completed_only(df: pd.DataFrame, now: datetime) -> pd.DataFrame:

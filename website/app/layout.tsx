@@ -16,7 +16,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <header className="site-header">
           <Link href="/" className="brand">NIFTY 50 predictions</Link>
-          <nav><Link href="/">Stocks</Link><Link href="/model">How good is it?</Link></nav>
+          <nav><Link href="/">Stocks</Link><Link href="/simulator">Simulator</Link><Link href="/model">How good is it?</Link></nav>
         </header>
         <main>{children}</main>
         <footer>A student project for learning. Not investment advice.</footer>

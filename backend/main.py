@@ -6,8 +6,10 @@ Usage (from the project root):
 """
 
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
 from backend.service import Service
 
@@ -51,3 +53,40 @@ def stock(symbol: str):
 @app.get("/api/model")
 def model():
     return service.model_report()
+
+
+# ---------- paper-trading simulator ----------
+class NewAccount(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    mode: Literal["live", "replay"]
+    capital: float = Field(ge=10_000, le=1_000_000_000)
+    start: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")   # replay only
+
+
+@app.get("/api/simulator")
+def accounts():
+    return {**service.status(), "accounts": service.accounts.list()}
+
+
+@app.post("/api/simulator", status_code=201)
+def create_account(new: NewAccount):
+    require_data()
+    try:
+        return {"id": service.accounts.create(new.name.strip() or "Account", new.mode, new.capital,
+                                              service.sessions, service.nifty, new.start)}
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/simulator/{account}")
+def account(account: int):
+    found = service.accounts.get(account)
+    if found is None:
+        raise HTTPException(404, "This simulation does not exist")
+    return {**found, "status": service.status()}
+
+
+@app.delete("/api/simulator/{account}", status_code=204)
+def delete_account(account: int):
+    if not service.accounts.delete(account):
+        raise HTTPException(404, "This simulation does not exist")

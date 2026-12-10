@@ -51,10 +51,10 @@ export type ModelReport = {
 export type Result<T> = { data: T } | { error: string; status: number };
 
 /** Never throws: pages show the reason when the prediction service is down. */
-async function get<T>(path: string): Promise<Result<T>> {
+async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`);
+    response = await fetch(`${API_URL}${path}`, init);
   } catch {
     return {
       status: 0,
@@ -63,11 +63,47 @@ async function get<T>(path: string): Promise<Result<T>> {
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    return { status: response.status, error: body?.detail ?? "The prediction service returned an error." };
+    const detail = typeof body?.detail === "string" ? body.detail : "The prediction service did not accept this request.";
+    return { status: response.status, error: detail };
   }
   return { data: body as T };
 }
 
-export const getOverview = () => get<Overview>("/api/stocks");
-export const getStock = (symbol: string) => get<StockDetail>(`/api/stocks/${encodeURIComponent(symbol)}`);
-export const getModelReport = () => get<ModelReport>("/api/model");
+export const getOverview = () => call<Overview>("/api/stocks");
+export const getStock = (symbol: string) => call<StockDetail>(`/api/stocks/${encodeURIComponent(symbol)}`);
+export const getModelReport = () => call<ModelReport>("/api/model");
+
+// ---------- simulator ----------
+export type AccountSummary = {
+  id: number;
+  name: string;
+  mode: "live" | "replay";
+  capital: number;
+  start: string;
+  created: string;
+  sessions: number;
+  last_session: string | null;
+  summary: { value: number; profit: number; return: number; nifty_return: number; all_stocks_return: number };
+};
+
+/** symbol, shares, buy price, buy date, close, profit in rupees after buying charges */
+export type Holding = [string, number, number, string, number, number];
+export type Day = { date: string; value: number; cash: number; nifty: number; all_stocks: number; holdings: Holding[] };
+export type Trade = {
+  date: string; ticker: string; side: "BUY" | "SELL"; shares: number; price: number; fees: number;
+  profit: number | null; why: string;
+};
+export type Account = AccountSummary & {
+  days: Day[];
+  trades: Trade[];
+  next_orders: { side: "BUY" | "SELL"; ticker: string; why: string }[];
+  rules: { max_weight: number; max_sector_weight: number; cost_per_side: number; stop_atr: number; hold_days: number };
+};
+
+export const getAccounts = () => call<{ as_of: string | null; accounts: AccountSummary[] }>("/api/simulator");
+export const getAccount = (id: string) => call<Account>(`/api/simulator/${encodeURIComponent(id)}`);
+export const createAccount = (body: { name: string; mode: string; capital: number; start?: string }) =>
+  call<{ id: number }>("/api/simulator", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+export const deleteAccount = (id: number) => call<null>(`/api/simulator/${id}`, { method: "DELETE" });

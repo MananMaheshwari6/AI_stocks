@@ -7,6 +7,7 @@
   --line: #e6e6e3;
   --series-1: #257de0;
   --series-2: #f47230;
+  --series-3: #00b894;
   --buy: #006c10;
   --sell: #b92a2b;
   --hold: #555555;
@@ -20,6 +21,7 @@
     --line: #2e2e2e;
     --series-1: #338ced;
     --series-2: #e76624;
+    --series-3: #00a888;
     --buy: #3ccb52;
     --sell: #f07a7a;
     --hold: #b5b5b5;
@@ -118,3 +120,25 @@ th.num, td.num { text-align: right; white-space: nowrap; }
   .company { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .reasons li { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* Simulator */
+button { font: inherit; }
+.primary, .player button { border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; cursor: pointer; background: var(--surface); color: inherit; }
+.primary, .player .primary { background: var(--text); color: var(--surface); border-color: var(--text); font-weight: 600; justify-self: start; }
+button:disabled { opacity: 0.45; cursor: default; }
+.quiet { justify-self: start; background: none; border: 0; padding: 4px 0; color: var(--sell); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+form label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+form input, .speed select { font: inherit; font-size: 16px; color: var(--text); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; width: 100%; }
+.form-error, .loss { color: var(--sell); }
+.gain { color: var(--buy); }
+.figure-side { font-size: 20px; }
+.player { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.player input[type="range"] { flex: 1 1 180px; accent-color: var(--series-1); }
+.player-date { min-width: 17ch; }
+.speed { display: flex; align-items: center; gap: 8px; }
+.speed select { width: auto; padding: 8px; background: var(--surface); }
+.chart-key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.chart-key i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 4px; }
+.scroll { overflow-x: auto; }
+.orders, .plain { display: grid; gap: 8px; padding-left: 20px; }
+td.left { text-align: left; }

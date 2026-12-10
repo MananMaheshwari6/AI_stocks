@@ -16,6 +16,7 @@ FEATURES_FILE = PROCESSED / "nifty50_features.csv"
 LABELED_FILE = PROCESSED / "nifty50_features_labeled.csv"
 
 LIVE = ROOT / "data" / "live"        # cache of recent downloads, not in git
+SIMULATOR_DB = ROOT / "data" / "simulator" / "simulator.db"   # your accounts, not in git
 MODELS = ROOT / "models"
 REPORTS = ROOT / "reports"
 

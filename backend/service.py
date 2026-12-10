@@ -8,7 +8,7 @@ background whenever a newer completed session should exist.
 import logging
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pandas as pd
 
@@ -17,18 +17,12 @@ from market_model import config, fetch_live
 from market_model.features import V1_FEATURES
 from market_model.predict import FROZEN, P_COLS, load_model, predict_latest
 from market_model.price_fixes import fix_prices
+from paper_trading.accounts import Accounts
+from paper_trading.sessions import scored_days, settled, to_sessions
 
 log = logging.getLogger("uvicorn.error")
 CHECK_EVERY = 60 * 60            # seconds between checks for a newer session
 CONFIDENCE_BINS = [0, 0.36, 0.38, 0.40, 0.42, 0.45, 0.50, 1]
-
-
-def last_expected_session(now: datetime) -> pd.Timestamp:
-    """Latest weekday whose session has finished (holidays are not known here)."""
-    day = now.date() if now.time() >= fetch_live.SESSION_FINAL else now.date() - timedelta(days=1)
-    while day.weekday() >= 5:
-        day -= timedelta(days=1)
-    return pd.Timestamp(day)
 
 
 class Service:
@@ -39,6 +33,8 @@ class Service:
         self.past["correct"] = self.past["label"] == self.past["pred"]
         self.past["bin"] = pd.cut(self.past["confidence"], CONFIDENCE_BINS)
         self.market = self.table = self.prices = None
+        self.accounts = Accounts(config.SIMULATOR_DB)
+        self.sessions, self.nifty = {}, {}
         self.error: str | None = None
         self.refreshing = False
 
@@ -52,7 +48,9 @@ class Service:
 
     def _loop(self):
         while True:
-            if self.table is None or self.as_of < last_expected_session(datetime.now(fetch_live.IST)):
+            # Newest COMPLETE session, so a half-finished download is fetched again
+            expected = str(fetch_live.last_expected_session(datetime.now(fetch_live.IST)).date())
+            if not self.sessions or max(self.sessions) < expected:
                 self.refresh()
             time.sleep(CHECK_EVERY if self.table is not None else 60)
 
@@ -76,7 +74,11 @@ class Service:
     def _use(self, market: dict):
         table = predict_latest(market, self.model).set_index("ticker")
         prices = fix_prices(market["ohlcv"]).sort_values(["ticker", "Date"])
+        days = scored_days(market, model=self.model)
+        self.sessions = settled(to_sessions(days))
+        self.nifty = {str(d.date()): float(c) for d, c in market["index"][["Date", "Close"]].itertuples(index=False)}
         self.market, self.prices, self.table = market, prices, table
+        self.accounts.advance(self.sessions, self.nifty)     # live simulator accounts move on by themselves
 
     @property
     def as_of(self) -> pd.Timestamp:

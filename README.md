@@ -12,7 +12,7 @@ reasons on a website. It is a learning project: no real money, no profit claims.
 | `market_model/research/` | Experiments that did not make it into the product | v2 documented |
 | `news_model/` | News collection and sentiment (NLP) | Planned |
 | `decision_layer/` | Combines both models, then applies risk rules | Planned |
-| `paper_trading/` | Simulated trades and portfolio | Planned |
+| `paper_trading/` | The simulator: trading rules, saved accounts | Working |
 | `backend/` | Python API that serves predictions | Working |
 | `website/` | Next.js website | Working |
 | `models/` | Frozen model versions, never edited | `market_v1` |
@@ -22,26 +22,43 @@ reasons on a website. It is a learning project: no real money, no profit claims.
 
 ## Run the website
 
-Once, from this folder:
+Needs Python and Node.js. Run these from this folder. Once:
 
 ```
 pip install -r requirements.txt
-cd website
-npm install
 ```
 
-Then use two terminals. First, from this folder, the API. The first start
-downloads about 10 years of prices, which takes a minute:
+Then, every time:
 
 ```
-python -m uvicorn backend.main:app --port 8000
+python run.py
 ```
 
-Second, from `website/`, then open http://localhost:3000:
+It starts the API and the website and opens http://localhost:3000. The first
+start downloads about 10 years of prices, which takes a minute. Ctrl+C stops it.
 
-```
-npm run dev
-```
+To work on the website code, run `python -m uvicorn backend.main:app --port 8000`
+here and `npm run dev` in `website/` instead.
+
+## Simulator
+
+The agent trades real prices with virtual money. A **live run** goes forward from
+today and is saved in `data/simulator/simulator.db` after every session. If the
+program is off for days or weeks, it catches up at the next start, with the same
+result as if it had been on. A **replay** shows the same agent from any date since
+January 2024.
+
+Replay from 1 January 2024 to 9 December 2026, after charges:
+
+| | Return | Biggest fall |
+|---|---|---|
+| Agent using market model v1 | +14.7% | 14.4% |
+| NIFTY 50, without dividends | +19.4% | 15.8% |
+| All 50 stocks in equal parts | +47.4% | 16.4% |
+
+The agent does not beat the index yet. Its rules were chosen on 2019-2023 only
+(`python -m paper_trading.choose_rules`) and were not adjusted afterwards. The
+last row is high because today's NIFTY 50 members are past winners.
 
 ## Other commands
 
