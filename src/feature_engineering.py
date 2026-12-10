@@ -14,6 +14,8 @@ Usage:
 import pandas as pd
 import ta  # technical analysis library — handles RSI/MACD/etc. correctly, no need to hand-roll formulas
 
+from price_fixes import fix_prices
+
 OHLCV_FILE = "../data/raw/nifty50_ohlcv_10y_clean.csv"
 INDEX_FILE = "../data/raw/nifty50_index_10y_clean.csv"
 VIX_FILE = "../data/raw/india_vix_10y_clean.csv"
@@ -64,7 +66,7 @@ def add_technical_indicators(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main():
-    ohlcv = pd.read_csv(OHLCV_FILE, parse_dates=["Date"])
+    ohlcv = fix_prices(pd.read_csv(OHLCV_FILE, parse_dates=["Date"]))
     index = pd.read_csv(INDEX_FILE, parse_dates=["Date"])
     vix = pd.read_csv(VIX_FILE, parse_dates=["Date"])
     sectors = pd.read_csv(SECTOR_FILE, parse_dates=["Date"])
