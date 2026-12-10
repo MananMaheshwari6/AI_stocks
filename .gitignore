@@ -23,3 +23,9 @@ data/live/
 
 # Simulator accounts
 data/simulator/
+
+# NLP environment, third-party news text (not ours to publish) and trained weights
+.venv/
+data/news/
+models/news_*/*
+!models/news_*/manifest.json

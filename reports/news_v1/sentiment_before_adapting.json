@@ -1,0 +1,436 @@
+{
+  "labels": {
+    "sentfin_test": {
+      "rows": 2823,
+      "always the commonest label": 0.3652,
+      "ours": {
+        "accuracy": 0.9036,
+        "macro_f1": 0.904,
+        "mcc": 0.8543,
+        "opposite": 0.0152
+      },
+      "finbert": {
+        "accuracy": 0.6766,
+        "macro_f1": 0.6806,
+        "mcc": 0.5153,
+        "opposite": 0.0429
+      },
+      "finbert_india": {
+        "accuracy": 0.6964,
+        "macro_f1": 0.692,
+        "mcc": 0.5528,
+        "opposite": 0.0436
+      },
+      "ours minus finbert, macro_f1": {
+        "difference": 0.2234,
+        "ci95": [
+          0.2035,
+          0.2448
+        ]
+      },
+      "ours minus finbert_india, macro_f1": {
+        "difference": 0.212,
+        "ci95": [
+          0.1923,
+          0.2319
+        ]
+      }
+    },
+    "sentfin_test_nifty50": {
+      "rows": 250,
+      "always the commonest label": 0.44,
+      "ours": {
+        "accuracy": 0.908,
+        "macro_f1": 0.9031,
+        "mcc": 0.8609,
+        "opposite": 0.02
+      },
+      "finbert": {
+        "accuracy": 0.648,
+        "macro_f1": 0.6546,
+        "mcc": 0.4939,
+        "opposite": 0.056
+      },
+      "finbert_india": {
+        "accuracy": 0.804,
+        "macro_f1": 0.7971,
+        "mcc": 0.6973,
+        "opposite": 0.04
+      },
+      "ours minus finbert, macro_f1": {
+        "difference": 0.2485,
+        "ci95": [
+          0.1766,
+          0.3272
+        ]
+      },
+      "ours minus finbert_india, macro_f1": {
+        "difference": 0.106,
+        "ci95": [
+          0.0461,
+          0.1676
+        ]
+      }
+    },
+    "sentfin_test_mixed": {
+      "rows": 499,
+      "always the commonest label": 0.3848,
+      "ours": {
+        "accuracy": 0.8958,
+        "macro_f1": 0.8958,
+        "mcc": 0.8401,
+        "opposite": 0.01
+      },
+      "finbert": {
+        "accuracy": 0.4549,
+        "macro_f1": 0.4609,
+        "mcc": 0.1771,
+        "opposite": 0.0741
+      },
+      "finbert_india": {
+        "accuracy": 0.493,
+        "macro_f1": 0.4612,
+        "mcc": 0.2418,
+        "opposite": 0.0902
+      },
+      "ours minus finbert, macro_f1": {
+        "difference": 0.4349,
+        "ci95": [
+          0.3984,
+          0.4708
+        ]
+      },
+      "ours minus finbert_india, macro_f1": {
+        "difference": 0.4346,
+        "ci95": [
+          0.3996,
+          0.4702
+        ]
+      }
+    },
+    "recent_nifty50": {
+      "rows": 250,
+      "always the commonest label": 0.428,
+      "ours": {
+        "accuracy": 0.708,
+        "macro_f1": 0.7287,
+        "mcc": 0.5646,
+        "opposite": 0.004
+      },
+      "finbert": {
+        "accuracy": 0.748,
+        "macro_f1": 0.7663,
+        "mcc": 0.622,
+        "opposite": 0.02
+      },
+      "finbert_india": {
+        "accuracy": 0.832,
+        "macro_f1": 0.8417,
+        "mcc": 0.743,
+        "opposite": 0.02
+      },
+      "ours minus finbert, macro_f1": {
+        "difference": -0.0376,
+        "ci95": [
+          -0.1108,
+          0.0375
+        ]
+      },
+      "ours minus finbert_india, macro_f1": {
+        "difference": -0.113,
+        "ci95": [
+          -0.1785,
+          -0.0411
+        ]
+      }
+    }
+  },
+  "prices": {
+    "all headlines": {
+      "same_day": {
+        "stock_days": 7404,
+        "ours": {
+          "correlation": 0.2855,
+          "ci95": [
+            0.2631,
+            0.3091
+          ],
+          "clear_calls": 4826,
+          "direction_right": 0.6146,
+          "avg_move_in_called_direction_pct": 0.69
+        },
+        "finbert": {
+          "correlation": 0.3115,
+          "ci95": [
+            0.2869,
+            0.3337
+          ],
+          "clear_calls": 2448,
+          "direction_right": 0.665,
+          "avg_move_in_called_direction_pct": 0.92
+        },
+        "finbert_india": {
+          "correlation": 0.303,
+          "ci95": [
+            0.2782,
+            0.3246
+          ],
+          "clear_calls": 3641,
+          "direction_right": 0.6276,
+          "avg_move_in_called_direction_pct": 0.739
+        },
+        "ours minus finbert": {
+          "difference": -0.026,
+          "ci95": [
+            -0.0471,
+            -0.0029
+          ]
+        },
+        "ours minus finbert_india": {
+          "difference": -0.0175,
+          "ci95": [
+            -0.0389,
+            0.0058
+          ]
+        }
+      },
+      "next_day": {
+        "stock_days": 7849,
+        "ours": {
+          "correlation": 0.0051,
+          "ci95": [
+            -0.0175,
+            0.0279
+          ],
+          "clear_calls": 5069,
+          "direction_right": 0.4788,
+          "avg_move_in_called_direction_pct": -0.045
+        },
+        "finbert": {
+          "correlation": -0.0097,
+          "ci95": [
+            -0.034,
+            0.0144
+          ],
+          "clear_calls": 2662,
+          "direction_right": 0.5,
+          "avg_move_in_called_direction_pct": -0.021
+        },
+        "finbert_india": {
+          "correlation": 0.0067,
+          "ci95": [
+            -0.0173,
+            0.0305
+          ],
+          "clear_calls": 3905,
+          "direction_right": 0.485,
+          "avg_move_in_called_direction_pct": -0.042
+        },
+        "ours minus finbert": {
+          "difference": 0.0148,
+          "ci95": [
+            -0.0061,
+            0.0364
+          ]
+        },
+        "ours minus finbert_india": {
+          "difference": -0.0016,
+          "ci95": [
+            -0.0213,
+            0.0196
+          ]
+        }
+      },
+      "next_5_days": {
+        "stock_days": 7849,
+        "ours": {
+          "correlation": -0.0028,
+          "ci95": [
+            -0.025,
+            0.0201
+          ],
+          "clear_calls": 5069,
+          "direction_right": 0.4737,
+          "avg_move_in_called_direction_pct": -0.126
+        },
+        "finbert": {
+          "correlation": -0.0106,
+          "ci95": [
+            -0.0326,
+            0.0111
+          ],
+          "clear_calls": 2662,
+          "direction_right": 0.4869,
+          "avg_move_in_called_direction_pct": -0.043
+        },
+        "finbert_india": {
+          "correlation": 0.0008,
+          "ci95": [
+            -0.0198,
+            0.0212
+          ],
+          "clear_calls": 3905,
+          "direction_right": 0.4789,
+          "avg_move_in_called_direction_pct": -0.069
+        },
+        "ours minus finbert": {
+          "difference": 0.0078,
+          "ci95": [
+            -0.014,
+            0.0296
+          ]
+        },
+        "ours minus finbert_india": {
+          "difference": -0.0036,
+          "ci95": [
+            -0.0223,
+            0.0156
+          ]
+        }
+      }
+    },
+    "without price-move headlines": {
+      "same_day": {
+        "stock_days": 6423,
+        "ours": {
+          "correlation": 0.1521,
+          "ci95": [
+            0.1284,
+            0.1788
+          ],
+          "clear_calls": 4086,
+          "direction_right": 0.5465,
+          "avg_move_in_called_direction_pct": 0.316
+        },
+        "finbert": {
+          "correlation": 0.1646,
+          "ci95": [
+            0.1405,
+            0.1894
+          ],
+          "clear_calls": 1604,
+          "direction_right": 0.581,
+          "avg_move_in_called_direction_pct": 0.417
+        },
+        "finbert_india": {
+          "correlation": 0.1448,
+          "ci95": [
+            0.1205,
+            0.1684
+          ],
+          "clear_calls": 2672,
+          "direction_right": 0.5546,
+          "avg_move_in_called_direction_pct": 0.326
+        },
+        "ours minus finbert": {
+          "difference": -0.0125,
+          "ci95": [
+            -0.039,
+            0.016
+          ]
+        },
+        "ours minus finbert_india": {
+          "difference": 0.0073,
+          "ci95": [
+            -0.0166,
+            0.0353
+          ]
+        }
+      },
+      "next_day": {
+        "stock_days": 6865,
+        "ours": {
+          "correlation": 0.0067,
+          "ci95": [
+            -0.016,
+            0.0308
+          ],
+          "clear_calls": 4307,
+          "direction_right": 0.4764,
+          "avg_move_in_called_direction_pct": -0.057
+        },
+        "finbert": {
+          "correlation": -0.0134,
+          "ci95": [
+            -0.0376,
+            0.0101
+          ],
+          "clear_calls": 1780,
+          "direction_right": 0.4978,
+          "avg_move_in_called_direction_pct": -0.039
+        },
+        "finbert_india": {
+          "correlation": 0.0056,
+          "ci95": [
+            -0.0209,
+            0.0302
+          ],
+          "clear_calls": 2919,
+          "direction_right": 0.4858,
+          "avg_move_in_called_direction_pct": -0.035
+        },
+        "ours minus finbert": {
+          "difference": 0.0201,
+          "ci95": [
+            -0.006,
+            0.0453
+          ]
+        },
+        "ours minus finbert_india": {
+          "difference": 0.0011,
+          "ci95": [
+            -0.0231,
+            0.027
+          ]
+        }
+      },
+      "next_5_days": {
+        "stock_days": 6865,
+        "ours": {
+          "correlation": -0.0107,
+          "ci95": [
+            -0.0346,
+            0.0155
+          ],
+          "clear_calls": 4307,
+          "direction_right": 0.4644,
+          "avg_move_in_called_direction_pct": -0.185
+        },
+        "finbert": {
+          "correlation": -0.0287,
+          "ci95": [
+            -0.0513,
+            -0.0055
+          ],
+          "clear_calls": 1780,
+          "direction_right": 0.4657,
+          "avg_move_in_called_direction_pct": -0.177
+        },
+        "finbert_india": {
+          "correlation": -0.0104,
+          "ci95": [
+            -0.0338,
+            0.0126
+          ],
+          "clear_calls": 2919,
+          "direction_right": 0.4728,
+          "avg_move_in_called_direction_pct": -0.122
+        },
+        "ours minus finbert": {
+          "difference": 0.018,
+          "ci95": [
+            -0.0073,
+            0.0463
+          ]
+        },
+        "ours minus finbert_india": {
+          "difference": -0.0003,
+          "ci95": [
+            -0.0244,
+            0.0241
+          ]
+        }
+      }
+    }
+  }
+}

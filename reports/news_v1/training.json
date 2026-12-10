@@ -1,0 +1,47 @@
+{
+  "chosen": {
+    "name": "deberta-v3",
+    "base": "microsoft/deberta-v3-base",
+    "batch": 16
+  },
+  "candidates": {
+    "finbert": {
+      "base": "ProsusAI/finbert",
+      "validation_f1": [
+        0.8592,
+        0.8684,
+        0.875,
+        0.8842
+      ]
+    },
+    "finbert, headline only": {
+      "base": "ProsusAI/finbert",
+      "per_company": false,
+      "validation_f1": [
+        0.8052,
+        0.8202,
+        0.8168,
+        0.8164
+      ]
+    },
+    "roberta": {
+      "base": "FacebookAI/roberta-base",
+      "validation_f1": [
+        0.8649,
+        0.8845,
+        0.885,
+        0.8911
+      ]
+    },
+    "deberta-v3": {
+      "base": "microsoft/deberta-v3-base",
+      "batch": 16,
+      "validation_f1": [
+        0.8784,
+        0.8837,
+        0.8829,
+        0.8957
+      ]
+    }
+  }
+}

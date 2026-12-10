@@ -1,0 +1,3 @@
+# Extra packages for the news model (NVIDIA GPU). Install in .venv after the main requirements.txt:
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
+transformers==5.27.0

@@ -1,0 +1,21 @@
+{
+  "chosen": "lists + news",
+  "versions": {
+    "sentfin only": {
+      "sentfin_validation_f1": 0.8944,
+      "agreement_with_2023_prices": 0.1874
+    },
+    "finbert (for comparison)": {
+      "sentfin_validation_f1": 0.6843,
+      "agreement_with_2023_prices": 0.1943
+    },
+    "lists": {
+      "sentfin_validation_f1": 0.8956,
+      "agreement_with_2023_prices": 0.2505
+    },
+    "lists + news": {
+      "sentfin_validation_f1": 0.8989,
+      "agreement_with_2023_prices": 0.2601
+    }
+  }
+}

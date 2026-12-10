@@ -1,0 +1,49 @@
+{
+  "model": "news_v1",
+  "start_model": "microsoft/deberta-v3-base",
+  "trained_on": "SEntFiN training part + 2020-2022 news headlines (version 'lists + news')",
+  "input": "headline and company name",
+  "output": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "macro_f1": {
+    "sentfin_test": {
+      "ours": 0.9047,
+      "finbert": 0.6805,
+      "finbert_india": 0.692
+    },
+    "sentfin_test_nifty50": {
+      "ours": 0.892,
+      "finbert": 0.6546,
+      "finbert_india": 0.7925
+    },
+    "sentfin_test_mixed": {
+      "ours": 0.9003,
+      "finbert": 0.4609,
+      "finbert_india": 0.4612
+    },
+    "recent_nifty50_set1": {
+      "ours": 0.8842,
+      "finbert": 0.7663,
+      "finbert_india": 0.8417
+    },
+    "recent_nifty50_set2": {
+      "ours": 0.8537,
+      "finbert": 0.7113,
+      "finbert_india": 0.7781
+    },
+    "recent_nifty50_set2_without_lists": {
+      "ours": 0.8189,
+      "finbert": 0.6535,
+      "finbert_india": 0.7087
+    }
+  },
+  "sha256": {
+    "config.json": "c96df1e382b48ff1e7045b58cf8d3faabcb43ac7eb080f089bb4138dfaa6653c",
+    "model.safetensors": "68d33e68f370efcdbfc8fb164ff87a8434ae5fbe1c7f40dcfa158566882e7524",
+    "tokenizer.json": "90a49f6e62bcd74d9c5b21e54f7ae71ac7ce37a5bebd5fbfd8f18fa32694048b",
+    "tokenizer_config.json": "7c32643ba4f187cbf781701a511726ffff31ae3649f7eef5cd01e80675f901ea"
+  }
+}

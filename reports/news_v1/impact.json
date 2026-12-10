@@ -1,0 +1,138 @@
+{
+  "direction, next 5 days": {
+    "rows": {
+      "train": 10264,
+      "val": 3685,
+      "test": 7849
+    },
+    "share of yes in test": 0.4706,
+    "no news": {
+      "validation_auc": 0.5045,
+      "test_auc": 0.4998,
+      "ci95": [
+        0.4862,
+        0.5131
+      ]
+    },
+    "headline count": {
+      "validation_auc": 0.5136,
+      "test_auc": 0.5127,
+      "ci95": [
+        0.4993,
+        0.5253
+      ]
+    },
+    "finbert": {
+      "validation_auc": 0.5032,
+      "test_auc": 0.5153,
+      "ci95": [
+        0.5015,
+        0.5281
+      ]
+    },
+    "ours": {
+      "validation_auc": 0.5113,
+      "test_auc": 0.5114,
+      "ci95": [
+        0.4985,
+        0.524
+      ]
+    },
+    "finbert minus no news": {
+      "difference": 0.0155,
+      "ci95": [
+        0.0009,
+        0.0289
+      ]
+    },
+    "ours minus no news": {
+      "difference": 0.0116,
+      "ci95": [
+        -0.0037,
+        0.0257
+      ]
+    },
+    "ours minus headline count": {
+      "difference": -0.0013,
+      "ci95": [
+        -0.0147,
+        0.0113
+      ]
+    },
+    "ours minus finbert": {
+      "difference": -0.0039,
+      "ci95": [
+        -0.0161,
+        0.0093
+      ]
+    }
+  },
+  "big move, next day": {
+    "rows": {
+      "train": 10264,
+      "val": 3685,
+      "test": 7849
+    },
+    "share of yes in test": 0.2258,
+    "no news": {
+      "validation_auc": 0.6126,
+      "test_auc": 0.6176,
+      "ci95": [
+        0.6018,
+        0.6332
+      ]
+    },
+    "headline count": {
+      "validation_auc": 0.6118,
+      "test_auc": 0.6203,
+      "ci95": [
+        0.6045,
+        0.6357
+      ]
+    },
+    "finbert": {
+      "validation_auc": 0.6067,
+      "test_auc": 0.6205,
+      "ci95": [
+        0.6047,
+        0.6358
+      ]
+    },
+    "ours": {
+      "validation_auc": 0.6107,
+      "test_auc": 0.6149,
+      "ci95": [
+        0.5991,
+        0.6301
+      ]
+    },
+    "finbert minus no news": {
+      "difference": 0.0029,
+      "ci95": [
+        -0.0051,
+        0.0108
+      ]
+    },
+    "ours minus no news": {
+      "difference": -0.0027,
+      "ci95": [
+        -0.0113,
+        0.0057
+      ]
+    },
+    "ours minus headline count": {
+      "difference": -0.0054,
+      "ci95": [
+        -0.0133,
+        0.0029
+      ]
+    },
+    "ours minus finbert": {
+      "difference": -0.0056,
+      "ci95": [
+        -0.0137,
+        0.0027
+      ]
+    }
+  }
+}

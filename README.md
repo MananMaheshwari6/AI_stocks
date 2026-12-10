@@ -10,7 +10,7 @@ reasons on a website. It is a learning project: no real money, no profit claims.
 |---|---|---|
 | `market_model/` | Price data, features, training, live prediction | Working |
 | `market_model/research/` | Experiments that did not make it into the product | v2 documented |
-| `news_model/` | News collection and sentiment (NLP) | Planned |
+| `news_model/` | News tagging and per-company sentiment (NLP) | Model done, not on the website yet |
 | `decision_layer/` | Combines both models, then applies risk rules | Planned |
 | `paper_trading/` | The simulator: trading rules, saved accounts | Working |
 | `backend/` | Python API that serves predictions | Working |
