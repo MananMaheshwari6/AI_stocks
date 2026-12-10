@@ -7,7 +7,8 @@ import pandas as pd
 import pytest
 from xgboost import XGBClassifier
 
-from freeze_model import sha256
+from market_model.features import add_scale_free
+from market_model.freeze import sha256
 
 ROOT = Path(__file__).parents[1]
 V1 = ROOT / "models" / "market_v1"
@@ -25,15 +26,13 @@ def test_predictions_are_out_of_sample_only():
 
 
 def test_model_reproduces_saved_predictions():
-    df = pd.read_csv(ROOT / "data/final/nifty50_features_labeled.csv", parse_dates=["Date"])
-    for col, source in {"macd_norm": "macd", "macd_signal_norm": "macd_signal",
-                        "macd_diff_norm": "macd_diff", "atr_norm": "atr_14"}.items():
-        df[col] = df[source] / df["Close"]
+    df = pd.read_csv(ROOT / "data/processed/nifty50_features_labeled.csv", parse_dates=["Date"])
+    df = add_scale_free(df)
     saved = pd.read_csv(V1 / "test_predictions.csv", parse_dates=["Date"])
     rows = saved.merge(df, on=["Date", "ticker"], validate="one_to_one")
     assert len(rows) == len(saved)
 
     model = XGBClassifier()
     model.load_model(V1 / "model.json")
-    X = rows[MANIFEST["features"]].replace([np.inf, -np.inf], np.nan)
+    X = rows[MANIFEST["features"]]
     np.testing.assert_allclose(model.predict_proba(X), rows[["p_sell", "p_hold", "p_buy"]], atol=1e-5)

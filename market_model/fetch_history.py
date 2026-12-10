@@ -9,17 +9,21 @@ pulls historical daily OHLCV via yfinance, and saves:
   - a summary printed to console flagging any ticker with unexpectedly short history
 
 Usage:
-    pip install yfinance pandas --break-system-packages
-    python pull_ohlcv.py
+    python -m market_model.fetch_history
+
+One-off script: it rebuilds the training snapshot in data/raw. For current
+prices use fetch_live.py instead.
 """
 
 import pandas as pd
 import yfinance as yf
 import time
 
+from market_model.config import RAW
+
 # ---- Config ----
-CONSTITUENTS_CSV = "../../data/raw/nifty50_constituents_2026-09-23.csv"
-OUTPUT_DIR = "../../data/raw"
+CONSTITUENTS_CSV = RAW / "nifty50_constituents_2026-09-23.csv"
+OUTPUT_DIR = RAW
 YEARS_BACK = 10
 INDEX_TICKER = "^NSEI"       # NIFTY 50 index
 VIX_TICKER = "^INDIAVIX"     # India VIX
@@ -54,8 +58,6 @@ GENERALIZATION_TEST_TICKERS = [
 # every RSI/MACD/momentum calculation downstream with a fake crash signal.
 # Do not turn this off without a specific reason.
 
-import os
-os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 def pull_ticker(ticker: str, years_back: int) -> pd.DataFrame:
@@ -70,6 +72,8 @@ def pull_ticker(ticker: str, years_back: int) -> pd.DataFrame:
         )
         if df.empty:
             return pd.DataFrame()
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
         df = df.reset_index()
         df["ticker"] = ticker
         return df

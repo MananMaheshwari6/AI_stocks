@@ -1,13 +1,13 @@
 """
 Freeze the current market model as a versioned, read-only release.
 
-Copies the model and its test predictions to models/market_<version>/ and
+Copies models/work_<version>/ to models/market_<version>/ and
 writes manifest.json (file hashes, features, split, scores). The simulator and
-the fusion model should load from there, so retraining in src/ cannot silently
+the fusion model should load from there, so retraining cannot silently
 change their results. Refuses to overwrite an existing version.
 
 Usage:
-    python src/freeze_model.py v1
+    python -m market_model.freeze v1
 """
 
 import hashlib
@@ -20,12 +20,9 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score, matthews_corrcoef
 from xgboost import XGBClassifier
 
-import labeling
-import train_model
+from market_model import config
 
-ROOT = Path(__file__).resolve().parents[1]
-FILES = {"market_model_xgb.json": "model.json",
-         "market_model_test_predictions.csv": "test_predictions.csv"}
+FILES = ["model.json", "test_predictions.csv"]
 
 
 def sha256(path: Path) -> str:
@@ -34,12 +31,13 @@ def sha256(path: Path) -> str:
 
 
 def main(version: str):
-    out = ROOT / "models" / f"market_{version}"
+    work = config.MODELS / f"work_{version}"
+    out = config.MODELS / f"market_{version}"
     if out.exists():
         sys.exit(f"{out} already exists. Frozen versions are never overwritten; use a new version.")
     out.mkdir(parents=True)
-    for source, target in FILES.items():
-        shutil.copyfile(ROOT / "src" / source, out / target)
+    for name in FILES:
+        shutil.copyfile(work / name, out / name)
 
     model = XGBClassifier()
     model.load_model(out / "model.json")
@@ -48,18 +46,18 @@ def main(version: str):
         "version": version,
         "features": model.get_booster().feature_names,
         "classes": {"0": "SELL", "1": "HOLD", "2": "BUY"},
-        "label": {"profit_target": labeling.PROFIT_TARGET, "stop_loss": labeling.STOP_LOSS,
-                  "horizon_days": labeling.MAX_HORIZON},
-        "split": {"train_end": train_model.TRAIN_END,
-                  "validation": [train_model.VAL_START, train_model.VAL_END],
-                  "test_start": train_model.TEST_START},
+        "label": {"profit_target": config.PROFIT_TARGET, "stop_loss": config.STOP_LOSS,
+                  "horizon_days": config.MAX_HORIZON},
+        "split": {"train_end": config.TRAIN_END,
+                  "validation": [config.VAL_START, config.VAL_END],
+                  "test_start": config.TEST_START},
         "test_scores": {
             "rows": len(p),
             "accuracy": round(accuracy_score(p["label"], p["pred"]), 4),
             "macro_f1": round(f1_score(p["label"], p["pred"], average="macro"), 4),
             "mcc": round(matthews_corrcoef(p["label"], p["pred"]), 4),
         },
-        "sha256": {name: sha256(out / name) for name in FILES.values()},
+        "sha256": {name: sha256(out / name) for name in FILES},
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"Frozen: {out}")
@@ -68,5 +66,5 @@ def main(version: str):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("Usage: python src/freeze_model.py <version>   e.g. v1")
+        sys.exit("Usage: python -m market_model.freeze <version>   e.g. v1")
     main(sys.argv[1])

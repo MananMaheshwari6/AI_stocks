@@ -4,12 +4,10 @@ Demo artifacts for the market model:
   2) Sample prediction table for one stock (what you'd show live)
   3) SHAP plots (global importance + per-class beeswarms), saved as PNGs
 
-Run from the same folder as train_model.py's outputs:
-    pip install shap xgboost pandas matplotlib --break-system-packages
-    python shap_and_demo.py
+Usage:
+    python -m market_model.report_v1
 """
 
-import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")  # save to files; no display needed
@@ -17,20 +15,26 @@ import matplotlib.pyplot as plt
 import shap
 from xgboost import XGBClassifier
 
-LABELED_FILE = "../data/final/nifty50_features_labeled.csv"
-PRED_FILE = "market_model_test_predictions.csv"
-MODEL_FILE = "market_model_xgb.json"
-TEST_START = "2024-01-01"
-DEMO_TICKER = "RELIANCE.NS"
-CLASS_NAMES = ["SELL", "HOLD", "BUY"]
+from market_model.config import CLASS_NAMES, LABELED_FILE, MODELS, REPORTS, TEST_START
+from market_model.features import V1_FEATURES as FEATURES
+from market_model.features import add_scale_free
 
-FEATURES = [
-    "return_1d", "close_to_ma10", "close_to_ma20", "close_to_ma50",
-    "rsi_14", "macd_norm", "macd_signal_norm", "macd_diff_norm",
-    "volatility_21d", "momentum_5d", "momentum_10d", "momentum_20d",
-    "obv_norm", "atr_norm", "nifty_return_1d", "india_vix",
-    "excess_return_vs_nifty", "sector_avg_return", "excess_return_vs_sector",
-]
+PRED_FILE = MODELS / "market_v1" / "test_predictions.csv"
+MODEL_FILE = MODELS / "market_v1" / "model.json"
+OUT = REPORTS / "market_v1"
+DEMO_TICKER = "RELIANCE.NS"
+
+
+# ---------- 0) Direction skill and confidence, all test rows ----------
+def overall_check(p: pd.DataFrame):
+    real = p[p["label"] != 0]
+    called = real[real["pred"] != 0]
+    print(f"Directional accuracy: {(called['label'] == called['pred']).mean():.4f} (n={len(called)})")
+    print(f"Base rate (BUY share of real moves): {(real['label'] == 1).mean():.4f}")
+    conf = p[["p_sell", "p_hold", "p_buy"]].max(axis=1)
+    correct = (p["label"] == p["pred"]).groupby(pd.qcut(conf, 5), observed=True)
+    print("Accuracy by confidence quintile:")
+    print(correct.agg(["mean", "count"]).round(3), "\n")
 
 
 # ---------- 1) High-confidence direction check ----------
@@ -66,12 +70,8 @@ def sample_table(p: pd.DataFrame, ticker: str, n: int = 10):
 # ---------- 3) SHAP ----------
 def shap_plots():
     df = pd.read_csv(LABELED_FILE, parse_dates=["Date"])
-    df = df.replace([np.inf, -np.inf], np.nan)
     df = df.dropna(subset=["label"])
-    df["macd_norm"] = df["macd"] / df["Close"]
-    df["macd_signal_norm"] = df["macd_signal"] / df["Close"]
-    df["macd_diff_norm"] = df["macd_diff"] / df["Close"]
-    df["atr_norm"] = df["atr_14"] / df["Close"]
+    df = add_scale_free(df)
 
     test = df[df["Date"] >= TEST_START]
     X = test[FEATURES].sample(n=min(3000, len(test)), random_state=42)
@@ -91,7 +91,7 @@ def shap_plots():
     plt.figure()
     shap.summary_plot(per_class, X, plot_type="bar", class_names=CLASS_NAMES, show=False)
     plt.tight_layout()
-    plt.savefig("shap_global_bar.png", dpi=150, bbox_inches="tight")
+    plt.savefig(OUT / "shap_global_bar.png", dpi=150, bbox_inches="tight")
     plt.close()
 
     # Per-class beeswarm: direction of each feature's effect
@@ -100,7 +100,7 @@ def shap_plots():
         shap.summary_plot(per_class[k], X, show=False)
         plt.title(f"SHAP: effect of each feature on P({name})")
         plt.tight_layout()
-        plt.savefig(f"shap_{name.lower()}.png", dpi=150, bbox_inches="tight")
+        plt.savefig(OUT / f"shap_{name.lower()}.png", dpi=150, bbox_inches="tight")
         plt.close()
 
     print("Saved: shap_global_bar.png, shap_sell.png, shap_hold.png, shap_buy.png")
@@ -108,6 +108,7 @@ def shap_plots():
 
 def main():
     p = pd.read_csv(PRED_FILE, parse_dates=["Date"])
+    overall_check(p)
     high_confidence_check(p)
     sample_table(p, DEMO_TICKER)
     shap_plots()

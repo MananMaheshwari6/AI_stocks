@@ -16,3 +16,7 @@ node_modules/
 
 # Editor
 .kilo/
+
+# Local model runs and live price cache
+models/work_*/
+data/live/

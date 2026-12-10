@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from price_fixes import PRICE_COLUMNS, fix_prices, phantom_sessions
+from market_model.price_fixes import PRICE_COLUMNS, fix_prices, phantom_sessions
 
 RAW = Path(__file__).parents[1] / "data" / "raw" / "nifty50_ohlcv_10y_clean.csv"
 FAKE_CRASHES = [("TRENT.NS", "2026-01-01"), ("TMPV.NS", "2025-10-14")]

@@ -11,18 +11,14 @@ This is vectorized per-stock (no row-by-row Python loop) using a forward
 rolling window, so it runs fast even on the full 10-year, 51-stock dataset.
 
 Usage:
-    python labeling.py
+    python -m market_model.labeling
 """
 
 import pandas as pd
 import numpy as np
 
-FEATURES_FILE = "../data/final/nifty50_features.csv"
-OUTPUT_FILE = "../data/final/nifty50_features_labeled.csv"
-
-PROFIT_TARGET = 0.02   # +2%
-STOP_LOSS = 0.02       # -2%
-MAX_HORIZON = 5         # trading days
+from market_model.config import (FEATURES_FILE, LABELED_FILE, MAX_HORIZON,
+                                 PROFIT_TARGET, STOP_LOSS)
 
 
 def label_stock(df: pd.DataFrame) -> pd.DataFrame:
@@ -68,10 +64,10 @@ def main():
         labeled.append(label_stock(group))
     labeled = pd.concat(labeled, ignore_index=True)
 
-    labeled.to_csv(OUTPUT_FILE, index=False)
+    labeled.to_csv(LABELED_FILE, index=False)
 
     valid = labeled.dropna(subset=["label"])
-    print(f"\nSaved {OUTPUT_FILE}: {len(labeled)} total rows, {len(valid)} labeled (non-NaN)")
+    print(f"\nSaved {LABELED_FILE}: {len(labeled)} total rows, {len(valid)} labeled (non-NaN)")
     print("\nLabel distribution:")
     print(valid["label"].value_counts().rename({1: "BUY", -1: "SELL", 0: "HOLD"}))
     print("\nLabel distribution (%):")

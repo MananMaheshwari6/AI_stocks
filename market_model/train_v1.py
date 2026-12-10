@@ -8,8 +8,7 @@ overlapping labels can't leak across split boundaries):
     test  : 2024-01-01   -> end          (touched once, for final numbers)
 
 Usage:
-    pip install xgboost scikit-learn pandas --break-system-packages
-    python train_model.py
+    python -m market_model.train_v1
 """
 
 import numpy as np
@@ -18,35 +17,21 @@ from xgboost import XGBClassifier
 from sklearn.metrics import (accuracy_score, f1_score, matthews_corrcoef,
                              classification_report, confusion_matrix)
 
-LABELED_FILE = "../data/final/nifty50_features_labeled.csv"   # adjust path if needed
-TRAIN_END = "2022-12-20"
-VAL_START, VAL_END = "2023-01-01", "2023-12-20"
-TEST_START = "2024-01-01"
+from market_model import config
+from market_model.config import (CLASS_NAMES, LABEL_MAP, LABELED_FILE, TEST_START,
+                                 TRAIN_END, VAL_END, VAL_START)
+from market_model.features import V1_FEATURES as FEATURES
+from market_model.features import add_scale_free
 
-CLASS_NAMES = ["SELL", "HOLD", "BUY"]
-LABEL_MAP = {-1.0: 0, 0.0: 1, 1.0: 2}
+OUT = config.MODELS / "work_v1"   # scratch output; `freeze` turns it into a release
 
 
 def main():
     df = pd.read_csv(LABELED_FILE, parse_dates=["Date"])
-    df = df.replace([np.inf, -np.inf], np.nan)
     df = df.dropna(subset=["label"]).copy()
     df["y"] = df["label"].map(LABEL_MAP).astype(int)
 
-    # --- Make price-unit features scale-free (comparable across stocks) ---
-    df["macd_norm"] = df["macd"] / df["Close"]
-    df["macd_signal_norm"] = df["macd_signal"] / df["Close"]
-    df["macd_diff_norm"] = df["macd_diff"] / df["Close"]
-    df["atr_norm"] = df["atr_14"] / df["Close"]
-
-    # Stock-agnostic features only: no ticker identity, no raw price levels.
-    FEATURES = [
-        "return_1d", "close_to_ma10", "close_to_ma20", "close_to_ma50",
-        "rsi_14", "macd_norm", "macd_signal_norm", "macd_diff_norm",
-        "volatility_21d", "momentum_5d", "momentum_10d", "momentum_20d",
-        "obv_norm", "atr_norm", "nifty_return_1d", "india_vix",
-        "excess_return_vs_nifty", "sector_avg_return", "excess_return_vs_sector",
-    ]
+    df = add_scale_free(df)
 
     train = df[df["Date"] <= TRAIN_END]
     val = df[(df["Date"] >= VAL_START) & (df["Date"] <= VAL_END)]
@@ -113,12 +98,13 @@ def main():
     print(imp.head(10).round(2))
 
     # --- Save artifacts for later steps (SHAP, fusion, backtest) ---
-    model.save_model("market_model_xgb.json")
+    OUT.mkdir(parents=True, exist_ok=True)
+    model.save_model(OUT / "model.json")
     out = test[["Date", "ticker", "label"]].copy()
     out["pred"] = pred - 1  # back to -1/0/1
     out[["p_sell", "p_hold", "p_buy"]] = proba
-    out.to_csv("market_model_test_predictions.csv", index=False)
-    print("\nSaved: market_model_xgb.json, market_model_test_predictions.csv")
+    out.to_csv(OUT / "test_predictions.csv", index=False)
+    print(f"\nSaved: {OUT}")
 
 
 if __name__ == "__main__":
