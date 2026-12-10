@@ -19,7 +19,31 @@ export type StockSummary = {
 export type Candle = { time: string; open: number; high: number; low: number; close: number };
 export type Reason = { label: string; value: string | null; push: number };
 
+export type NewsView = "good" | "bad" | "unclear" | "none";
+export type Decision = {
+  final: Signal;
+  market: Signal;
+  news: NewsView;
+  news_score: number | null;
+  headlines: number;
+  cancelled: boolean;
+};
+export type DecidedStock = StockSummary & { decision: Decision };
+
+export type Sentiment = "negative" | "neutral" | "positive";
+export type NewsItem = {
+  id: number;
+  headline: string;
+  url: string;
+  source: string;
+  published: string;
+  companies: { symbol: string; sentiment: Sentiment; certainty: number }[];
+};
+type NewsStatus = { updated: string | null; collected: number };
+
 export type StockDetail = StockSummary & {
+  decision: Decision | null;
+  news: NewsItem[];
   reasons: Reason[];
   history: Candle[];
   track_record: {
@@ -38,7 +62,28 @@ export type Overview = {
   stocks: StockSummary[];
 };
 
+export type Decisions = Omit<Overview, "stocks"> & {
+  session: string;
+  locks_at: string;
+  locked: boolean;
+  news: NewsStatus;
+  stocks: DecidedStock[];
+};
+
+type PerNewsModel = { ours: number; finbert: number; finbert_india: number };
+export type DiaryDay = {
+  date: string; saved_at: string; late: boolean; locked: boolean; calls: number; changed_by_news: number;
+  known: number; market_right: number; final_right: number;
+};
+
 export type ModelReport = {
+  news: { headlines: number; accuracy: PerNewsModel; same_day: PerNewsModel; next_day: PerNewsModel };
+  combined: {
+    period: [string, string]; calls: number; market_accuracy: number; final_accuracy: number;
+    changed: { calls: number; market_right: number; final_right: number };
+    trading: Record<"market" | "market_and_news", { return: number }>;
+  };
+  diary: DiaryDay[];
   period: [string, string];
   calls: number;
   accuracy: number;
@@ -70,6 +115,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
 }
 
 export const getOverview = () => call<Overview>("/api/stocks");
+export const getDecisions = () => call<Decisions>("/api/decisions");
+export const getNews = () => call<NewsStatus & { items: NewsItem[] }>("/api/news");
 export const getStock = (symbol: string) => call<StockDetail>(`/api/stocks/${encodeURIComponent(symbol)}`);
 export const getModelReport = () => call<ModelReport>("/api/model");
 
@@ -78,6 +125,8 @@ export type AccountSummary = {
   id: number;
   name: string;
   mode: "live" | "replay";
+  uses: "market" | "news";
+  twin: number | null;
   capital: number;
   start: string;
   created: string;
@@ -105,5 +154,9 @@ export const getAccount = (id: string) => call<Account>(`/api/simulator/${encode
 export const createAccount = (body: { name: string; mode: string; capital: number; start?: string }) =>
   call<{ id: number }>("/api/simulator", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+export const createPair = (capital: number) =>
+  call<{ ids: [number, number] }>("/api/simulator/pair", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ capital }),
   });
 export const deleteAccount = (id: number) => call<null>(`/api/simulator/${id}`, { method: "DELETE" });

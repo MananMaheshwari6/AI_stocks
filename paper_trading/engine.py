@@ -123,6 +123,18 @@ def step(state: State, date: str, bars: dict[str, Bar], rules: Rules) -> list[di
     return trades
 
 
+def redecide(state: State, bars: dict[str, Bar], rules: Rules):
+    """
+    Replace the orders decided after the last close, because news arrived before the next open.
+
+    `bars` is the session `state` ended on. Sales still waiting from earlier
+    days, for stocks without a price, are kept.
+    """
+    state.buys = []
+    state.sells = {t: why for t, why in state.sells.items() if t not in bars}
+    _decide(state, bars, rules)
+
+
 def _apply_corporate_actions(state: State, bars: dict[str, Bar]):
     """
     After a split or dividend, Yahoo restates past prices. Compare the close we

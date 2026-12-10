@@ -1,31 +1,33 @@
 """
-Collect today's NIFTY 50 headlines from the publishers' public RSS feeds and score them.
+Collect NIFTY 50 headlines from the publishers' public RSS feeds and score them.
 
-Feeds only hold the last day or two, so run this regularly to build a history.
-Headlines are kept in data/news/live_raw.parquet with two times (IST): when the
-publisher says it appeared, and when we first saw it. Use first_seen in any
-prediction test: live blogs rewrite their headline through the day, so one
-"published" at 07:08 can already contain the closing prices.
+Feeds only hold the last day or two, so this must run regularly (schedule.py
+makes Windows do it every 30 minutes). Everything goes into data/news/live.db.
 
 Usage:
-    .venv/Scripts/python -m news_model.live_news              # collect, score, print
-    python -m news_model.live_news --collect-only             # no model needed
+    .venv/Scripts/python -m news_model.live_news
 """
 
-import argparse
+import os
+import sys
+import time
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
+
+# Scoring a few headlines is quick on the processor, and leaves the graphics card free for you
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 import httpx
 import pandas as pd
 
 from market_model.fetch_live import IST
 from news_model import config
-from news_model.clean_news import build, key, tidy
+from news_model.clean_news import tidy
+from news_model.store import Store
 
-RAW_FILE = config.NEWS / "live_raw.parquet"
-SCORED_FILE = config.NEWS / "live_scored.parquet"
-COLUMNS = ["first_seen", "published", "date", "source", "headline", "url"]
+LOCK_FILE = config.NEWS / "collecting.lock"
+LOCK_EXPIRES = 15 * 60       # seconds; a crashed run must not block the next ones
 FEEDS = {
     "economictimes": ["https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
                       "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms",
@@ -44,66 +46,77 @@ def parse(xml: bytes, source: str, now: pd.Timestamp) -> list[dict]:
     """Headlines of one feed. Items without a usable time, or dated in the future, are skipped."""
     rows = []
     for item in ET.fromstring(xml).iter("item"):
-        headline = tidy(item.findtext("title") or "")
+        headline, url = tidy(item.findtext("title") or ""), (item.findtext("link") or "").strip()
         try:
             published = pd.Timestamp(parsedate_to_datetime(item.findtext("pubDate") or ""))
         except ValueError:
             continue
-        if published.tzinfo is None:
+        # The link is shown on the website, so accept nothing but a web address
+        if published.tzinfo is None or len(headline) < 15 or not url.startswith(("https://", "http://")):
             continue
         published = published.tz_convert(IST)
-        if len(headline) >= 15 and published <= now + pd.Timedelta(minutes=5):
-            rows.append({"first_seen": now, "published": published, "date": published.tz_localize(None).normalize(), "source": source,
-                         "headline": headline, "url": (item.findtext("link") or "").strip()})
+        if published <= now + pd.Timedelta(minutes=5):
+            rows.append({"published": published, "source": source, "headline": headline, "url": url})
     return rows
 
 
-def download() -> pd.DataFrame:
-    rows, now = [], pd.Timestamp.now(IST)
+def download(now: pd.Timestamp) -> tuple[list[dict], list[str]]:
+    """All headlines in the feeds, and the publishers that could not be read."""
+    rows, failed = [], []
     with httpx.Client(headers={"User-Agent": "rss-reader/1.0"}, timeout=20, follow_redirects=True) as client:
         for source, urls in FEEDS.items():
             for url in urls:
                 try:
                     rows += parse(client.get(url).raise_for_status().content, source, now)
-                except (httpx.HTTPError, ET.ParseError) as error:      # one broken feed must not stop the others
-                    print(f"{source}: skipped ({type(error).__name__})")
-    return pd.DataFrame(rows, columns=COLUMNS)
+                except (httpx.HTTPError, ET.ParseError):       # one broken feed must not stop the others
+                    failed.append(source)
+    return rows, sorted(set(failed))
 
 
-def collect() -> pd.DataFrame:
-    """Add new headlines to the saved ones; returns one row per (headline, company)."""
-    new = download()
-    if RAW_FILE.exists():
-        new = pd.concat([pd.read_parquet(RAW_FILE), new], ignore_index=True)
-    if new.empty:
-        raise SystemExit("No headlines could be collected.")
-    raw = new.sort_values(["first_seen", "published"]).assign(key=lambda d: d["headline"].map(key))
-    raw = raw.drop_duplicates(["source", "key"]).drop(columns="key").reset_index(drop=True)
+def score_new(store: Store) -> int:
+    waiting = store.unscored()
+    if len(waiting):                     # loading the model takes a few seconds, so only when needed
+        from news_model.sentiment import SentimentModel
+        store.save_scores(waiting, SentimentModel(config.MODEL_DIR).predict_proba(waiting["headline"], waiting["name"]))
+    return len(waiting)
+
+
+def collect(store: Store) -> str:
+    now = pd.Timestamp.now(IST)
+    rows, failed = download(now)
+    new = store.add(rows, now)
+    scored = score_new(store)
+    if rows:                             # with no internet there was no real run; the next one tries again
+        store.finish_run(now, new, failed)
+    return f"{now:%d %b %H:%M}: {new} new headlines, {scored} company mentions scored" + (
+        f", not available: {', '.join(failed)}" if failed else "")
+
+
+def take_lock() -> bool:
+    """The scheduled task and the website can both start a run; only one may work at a time."""
     config.NEWS.mkdir(parents=True, exist_ok=True)
-    raw.to_parquet(RAW_FILE, index=False)
-    table = build(raw)
-    print(f"{len(raw)} headlines saved, {table['headline'].nunique()} of them name a NIFTY 50 company")
-    return table.sort_values("published", ignore_index=True)
-
-
-def score(table: pd.DataFrame) -> pd.DataFrame:
-    from news_model.sentiment import SentimentModel
-
-    p = SentimentModel(config.MODEL_DIR).predict_proba(table["headline"], table["name"])
-    table = table.assign(**{label: p[:, i] for i, label in enumerate(config.LABELS)})
-    return table.assign(sentiment=[config.LABELS[i] for i in p.argmax(1)], score=p[:, 2] - p[:, 0])
+    if LOCK_FILE.exists() and time.time() - LOCK_FILE.stat().st_mtime > LOCK_EXPIRES:
+        LOCK_FILE.unlink(missing_ok=True)
+    try:
+        LOCK_FILE.open("x").close()
+        return True
+    except FileExistsError:
+        return False
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--collect-only", action="store_true")
-    table = collect()
-    if parser.parse_args().collect_only:
-        return
-    table = score(table)
-    table.to_parquet(SCORED_FILE, index=False)
-    for row in table.tail(40).itertuples():
-        print(f"{row.published:%d %b %H:%M}  {row.sentiment:8} {row.score:+.2f}  {row.symbol:11} {row.headline}")
+    if sys.stdout is None:               # started by Windows without a window: write to a file instead
+        sys.stdout = sys.stderr = (config.NEWS / "collector.log").open("w", encoding="utf-8", buffering=1)
+    if not take_lock():
+        sys.exit("Another collection is running.")
+    try:
+        store = Store()
+        print(collect(store))
+        for r in store.scored().head(25).iloc[::-1].itertuples():
+            mood = config.LABELS[max(range(3), key=lambda i: (r.negative, r.neutral, r.positive)[i])]
+            print(f"{r.published:%d %b %H:%M}  {mood:8} {r.score:+.2f}  {r.symbol:11} {r.headline}")
+    finally:
+        LOCK_FILE.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

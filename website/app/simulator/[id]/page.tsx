@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { AccountView } from "@/components/AccountView";
 import { DeleteButton } from "@/components/DeleteButton";
 import { Notice } from "@/components/Notice";
@@ -28,10 +29,14 @@ export default async function RunPage({ params }: PageProps<"/simulator/[id]">) 
             : `Replay from ${longDate(account.start)}`}
         </p>
       </div>
+      {account.mode === "live" && <AutoRefresh />}
       <AccountView account={account} />
       <section className="card">
         <h2>How the agent trades</h2>
         <ul className="plain">
+          {account.uses === "news" && (
+            <li>It follows the final prediction. Clearly bad news cancels a BUY and clearly good news cancels a SELL, so the waiting orders can change until the market opens.</li>
+          )}
           <li>It buys when the model says BUY and rates a rise clearly more likely than a fall.</li>
           <li>It puts at most {percent(rules.max_weight)} of the money in one stock and {percent(rules.max_sector_weight)} in one sector. Jumpy stocks get less.</li>
           <li>It sells when the model says SELL, when the price falls {rules.stop_atr} typical daily ranges, or after {rules.hold_days} sessions unless the model still says BUY.</li>

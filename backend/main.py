@@ -50,6 +50,17 @@ def stock(symbol: str):
     return found
 
 
+@app.get("/api/decisions")
+def decisions():
+    require_data()
+    return service.decisions()
+
+
+@app.get("/api/news")
+def news():
+    return {**service.news.status(), "items": service.news.latest()}
+
+
 @app.get("/api/model")
 def model():
     return service.model_report()
@@ -76,6 +87,17 @@ def create_account(new: NewAccount):
                                               service.sessions, service.nifty, new.start)}
     except ValueError as e:
         raise HTTPException(422, str(e))
+
+
+class NewPair(BaseModel):
+    capital: float = Field(ge=10_000, le=1_000_000_000)
+
+
+@app.post("/api/simulator/pair", status_code=201)
+def create_pair(new: NewPair):
+    """Two live runs, with and without news, that start together."""
+    require_data()
+    return {"ids": service.accounts.create_pair(new.capital, service.sessions, service.sessions_with_news(), service.nifty)}
 
 
 @app.get("/api/simulator/{account}")

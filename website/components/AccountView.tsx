@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Account, Trade } from "@/lib/api";
 import { longDate, percent, rupees, signedPercent, signedRupees, wholeRupees } from "@/lib/format";
@@ -20,7 +19,6 @@ function StockLink({ symbol }: { symbol: string }) {
 
 export function AccountView({ account }: { account: Account }) {
   const { days, trades, capital, mode } = account;
-  const router = useRouter();
   // null = the newest day, so a live run moves on when new data arrives
   const [chosen, setChosen] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -36,12 +34,6 @@ export function AccountView({ account }: { account: Account }) {
     return () => clearInterval(timer);
   }, [playing, speed, last]);
   const running = playing && at < last;
-
-  useEffect(() => {
-    if (mode !== "live") return;
-    const timer = setInterval(() => router.refresh(), 60_000);
-    return () => clearInterval(timer);
-  }, [mode, router]);
 
   if (days.length === 0) {
     return (

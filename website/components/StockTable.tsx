@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Signal, StockSummary } from "@/lib/api";
 import { percent, rupees, signedPercent } from "@/lib/format";
 import { SignalBadge } from "./SignalBadge";
+import { TableControls } from "./TableControls";
 
 const FILTERS = ["All", "BUY", "HOLD", "SELL"] as const;
 
@@ -22,22 +23,14 @@ export function StockTable({ stocks }: { stocks: StockSummary[] }) {
 
   return (
     <section>
-      <div className="controls">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search a company, e.g. Reliance"
-          aria-label="Search stocks"
-        />
-        <div className="filters" role="group" aria-label="Filter by signal">
-          {FILTERS.map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f} <span className="muted">{count(f)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <TableControls
+        query={query}
+        onQuery={setQuery}
+        placeholder="Search a company, e.g. Reliance"
+        filters={FILTERS.map((f) => ({ value: f, label: f, count: count(f) }))}
+        filter={filter}
+        onFilter={setFilter}
+      />
 
       {shown.length === 0 ? (
         <p className="empty">No NIFTY 50 stock matches. The model only covers the 50 stocks in the index.</p>

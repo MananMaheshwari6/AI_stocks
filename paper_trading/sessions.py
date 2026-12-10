@@ -1,5 +1,7 @@
 """Turns prices and model v1 predictions into the daily bars the engine reads."""
 
+from dataclasses import replace
+
 import pandas as pd
 
 from market_model import config
@@ -50,3 +52,12 @@ def settled(sessions: dict[str, dict[str, Bar]]) -> dict[str, dict[str, Bar]]:
     if len(dates) > 1 and set(sessions[dates[-2]]) - set(sessions[dates[-1]]):
         return {d: sessions[d] for d in dates[:-1]}
     return sessions
+
+
+def with_calls(sessions: dict[str, dict[str, Bar]], calls: pd.DataFrame) -> dict[str, dict[str, Bar]]:
+    """The same sessions, using the final calls from the prediction diary on the days it covers."""
+    by_day = {date: day.set_index("ticker") for date, day in calls.groupby("date")}
+    return {date: {t: replace(bar, signal=by_day[date].at[t, "final"], p_buy=by_day[date].at[t, "p_buy"],
+                              p_sell=by_day[date].at[t, "p_sell"]) if t in by_day[date].index else bar
+                   for t, bar in bars.items()} if date in by_day else bars
+            for date, bars in sessions.items()}

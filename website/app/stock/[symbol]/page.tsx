@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { NewsVerdict } from "@/components/DecisionTable";
+import { Headlines } from "@/components/NewsList";
 import { Notice } from "@/components/Notice";
 import { PriceChart } from "@/components/PriceChart";
 import { ProbabilityBars } from "@/components/ProbabilityBars";
@@ -33,9 +35,27 @@ export default async function StockPage({ params }: PageProps<"/stock/[symbol]">
         <p className="price">{rupees(stock.close)} <span className="muted">{signedPercent(stock.change)}</span></p>
       </div>
 
+      {stock.decision && (
+        <section className="card">
+          <h2>Final prediction for the next 5 trading days</h2>
+          <p className="verdict"><SignalBadge signal={stock.decision.final} large /></p>
+          <dl className="facts">
+            <div><dt>Market model</dt><dd>{stock.decision.market}</dd></div>
+            <div><dt>News</dt><dd><NewsVerdict decision={stock.decision} /></dd></div>
+          </dl>
+          <p>
+            {stock.decision.cancelled
+              ? `The news points the other way, so the ${stock.decision.market} was cancelled.`
+              : stock.decision.news === "none"
+                ? "No news about this company since the last market open, so the market model decides alone."
+                : "The news gave no reason to cancel the market model\u2019s call."}
+          </p>
+        </section>
+      )}
+
       <div className="two-columns">
         <section className="card">
-          <h2>Prediction for the next 5 trading days</h2>
+          <h2>What the market model says</h2>
           <p className="verdict">
             <SignalBadge signal={stock.signal} large /> <span>{percent(stock.confidence)} confidence</span>
           </p>
@@ -61,6 +81,11 @@ export default async function StockPage({ params }: PageProps<"/stock/[symbol]">
           </p>
         </section>
       </div>
+
+      <section className="card">
+        <h2>Latest news</h2>
+        {stock.news.length ? <Headlines items={stock.news} /> : <p className="muted">No headlines about {stock.symbol} collected yet.</p>}
+      </section>
 
       <PriceChart history={stock.history} />
       <ReasonBars reasons={stock.reasons} signal={stock.signal} />

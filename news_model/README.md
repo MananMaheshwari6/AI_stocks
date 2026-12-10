@@ -4,7 +4,8 @@ Reads a headline and a company name, and says whether the news is negative,
 neutral or positive **for that company**. "Airtel gains as Vodafone Idea loses
 users" is good for one and bad for the other; FinBERT gives one answer for both.
 
-It is not connected to the website or to BUY/HOLD/SELL yet.
+The website shows its output on the News page, and `decision_layer/` uses it as a
+safety check on the market model.
 
 ## Is it better than FinBERT on Indian news?
 
@@ -54,9 +55,13 @@ claim better predictions.
 
 ## Live news
 
-`python -m news_model.live_news` collects headlines from the public RSS feeds of
-six publishers and scores them. Feeds hold only a day or two, so run it
-regularly; it keeps everything it has seen in `data/news/live_raw.parquet`.
+`.venv/Scripts/python -m news_model.live_news` collects headlines from the public
+RSS feeds of six publishers and scores them. Everything is kept in
+`data/news/live.db`, with the time we first saw each headline.
+
+Feeds hold only a day or two, so Windows runs it every 30 minutes:
+`python -m news_model.schedule install` (also `status` and `remove`). If that task
+is missing, the website's API starts a collection itself when one is overdue.
 
 First live check, 8-10 December 2026: 50 (headline, company) pairs, labelled by
 Claude before scoring. Right: ours 36, FinBERT 34, FinBERT-India 33. Far too few

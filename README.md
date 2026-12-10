@@ -10,12 +10,12 @@ reasons on a website. It is a learning project: no real money, no profit claims.
 |---|---|---|
 | `market_model/` | Price data, features, training, live prediction | Working |
 | `market_model/research/` | Experiments that did not make it into the product | v2 documented |
-| `news_model/` | News tagging and per-company sentiment (NLP) | Model done, not on the website yet |
-| `decision_layer/` | Combines both models, then applies risk rules | Planned |
+| `news_model/` | News tagging and per-company sentiment (NLP) | Done |
+| `decision_layer/` | Final call: the market model, with news as a safety check; prediction diary | Live test running |
 | `paper_trading/` | The simulator: trading rules, saved accounts | Working |
 | `backend/` | Python API that serves predictions | Working |
 | `website/` | Next.js website | Working |
-| `models/` | Frozen model versions, never edited | `market_v1` |
+| `models/` | Frozen model versions, never edited | `market_v1`, `news_v1` |
 | `data/raw`, `data/processed` | Training snapshot, and features built from it | |
 | `reports/` | Charts and result tables | |
 | `tests/` | Automatic checks, including "no feature can see the future" | |
@@ -37,6 +37,11 @@ python run.py
 It starts the API and the website and opens http://localhost:3000. The first
 start downloads about 10 years of prices, which takes a minute. Ctrl+C stops it.
 
+News needs one more setup: the packages in `news_model/requirements.txt` in a
+`.venv` folder and the model weights in `models/news_v1`. Then
+`python -m news_model.schedule install` makes Windows collect news every 30 minutes.
+Without it, the rest of the website still works.
+
 To work on the website code, run `python -m uvicorn backend.main:app --port 8000`
 here and `npm run dev` in `website/` instead.
 
@@ -47,6 +52,10 @@ today and is saved in `data/simulator/simulator.db` after every session. If the
 program is off for days or weeks, it catches up at the next start, with the same
 result as if it had been on. A **replay** shows the same agent from any date since
 January 2024.
+
+"Compare with and without news" starts two live runs with the same money and
+rules, where only one follows the final call. The gap between them is what news
+adds. News that nobody collected while the laptop was off is missing for good.
 
 Replay from 1 January 2024 to 9 December 2026, after charges:
 

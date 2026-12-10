@@ -1,0 +1,45 @@
+{
+  "period": [
+    "2024-01-01",
+    "2026-03-30"
+  ],
+  "calls": 27651,
+  "with_news": 0.2598,
+  "market_accuracy": 0.3962,
+  "final_accuracy": 0.3895,
+  "difference_ci95": [
+    -0.0089,
+    -0.0045
+  ],
+  "changed": {
+    "calls": 1212,
+    "market_right": 0.3721,
+    "final_right": 0.2195,
+    "cancelled_BUY": {
+      "calls": 432,
+      "would_have_been_right": 0.3657,
+      "opposite_happened": 0.3866
+    },
+    "cancelled_SELL": {
+      "calls": 780,
+      "would_have_been_right": 0.3756,
+      "opposite_happened": 0.4205
+    }
+  },
+  "trading": {
+    "market": {
+      "return": -0.0682,
+      "max_drawdown": -0.1291,
+      "sharpe": -0.313,
+      "closed_trades": 573.0,
+      "hit_rate": 0.4729
+    },
+    "market_and_news": {
+      "return": -0.0684,
+      "max_drawdown": -0.139,
+      "sharpe": -0.3128,
+      "closed_trades": 577.0,
+      "hit_rate": 0.4783
+    }
+  }
+}

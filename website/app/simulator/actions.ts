@@ -1,12 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createAccount, deleteAccount } from "@/lib/api";
+import { createAccount, createPair, deleteAccount } from "@/lib/api";
 
 export type FormState = { error: string } | null;
 
 export async function startAccount(_: FormState, form: FormData): Promise<FormState> {
   const mode = String(form.get("mode"));
+  if (mode === "live" && form.get("uses") === "both") {
+    const pair = await createPair(Number(form.get("capital")));
+    if ("error" in pair) return { error: pair.error };
+    redirect("/simulator");
+  }
   const result = await createAccount({
     mode,
     name: String(form.get("name") || (mode === "live" ? "Live run" : "Replay")),

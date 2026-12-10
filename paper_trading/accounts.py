@@ -7,6 +7,11 @@ with each session in one transaction, so the program can be closed at any time.
 After days or weeks off it catches up, using for each day only that day's data.
 
 A REPLAY account runs over past sessions once, from a date the user picks.
+
+An account follows the market model alone ("market") or the final call that
+also uses news ("news"). News keeps arriving until the market opens, so a news
+account revises its waiting orders until then. News accounts can only be live:
+we did not collect news with exact times in the past.
 """
 
 import json
@@ -18,7 +23,7 @@ from datetime import datetime, time, timezone
 from pathlib import Path
 
 from market_model.fetch_live import IST, last_expected_session
-from paper_trading.engine import Bar, Rules, State, step
+from paper_trading.engine import Bar, Rules, State, redecide, step
 from paper_trading.metrics import all_stocks_return, summarise
 from paper_trading.sessions import FIRST_HONEST_DAY
 
@@ -62,6 +67,10 @@ class Accounts:
         self._writing = threading.Lock()
         with self._open() as db:
             db.executescript(SCHEMA)
+            columns = {c["name"] for c in db.execute("PRAGMA table_info(accounts)")}
+            if "uses" not in columns:        # made before news accounts existed
+                db.execute("ALTER TABLE accounts ADD COLUMN uses TEXT NOT NULL DEFAULT 'market'")
+                db.execute("ALTER TABLE accounts ADD COLUMN twin INTEGER")
 
     @contextmanager
     def _open(self):
@@ -76,7 +85,10 @@ class Accounts:
 
     # ---------- changing accounts ----------
     def create(self, name: str, mode: str, capital: float, sessions: Sessions, nifty: dict[str, float],
-               start: str | None = None, now: datetime | None = None, rules: Rules = Rules()) -> int:
+               start: str | None = None, now: datetime | None = None, rules: Rules = Rules(),
+               uses: str = "market") -> int:
+        if uses == "news" and mode != "live":
+            raise ValueError("A run that uses news can only be live")
         now = now or datetime.now(IST)
         if mode == "live":
             start = live_start(now, sessions)
@@ -84,17 +96,30 @@ class Accounts:
             raise ValueError(f"A replay must start between {FIRST_HONEST_DAY} and {max(sessions)}")
         with self._writing, self._open() as db:
             account = db.execute(
-                "INSERT INTO accounts (name, mode, capital, start, created, rules, state) VALUES (?,?,?,?,?,?,?)",
+                "INSERT INTO accounts (name, mode, capital, start, created, rules, state, uses) VALUES (?,?,?,?,?,?,?,?)",
                 (name, mode, capital, start, now.astimezone(timezone.utc).isoformat(timespec="seconds"),
-                 json.dumps(asdict(rules)), json.dumps(State(cash=capital).to_dict()))).lastrowid
+                 json.dumps(asdict(rules)), json.dumps(State(cash=capital).to_dict()), uses)).lastrowid
             self._advance(db, account, sessions, nifty)
         return account
 
-    def advance(self, sessions: Sessions, nifty: dict[str, float]):
+    def create_pair(self, capital: float, sessions: Sessions, with_news: Sessions, nifty: dict[str, float],
+                    now: datetime | None = None) -> list[int]:
+        """Two live runs that differ only in using news, so the gap between them is what news adds."""
+        now = now or datetime.now(IST)
+        pair = [self.create("Market model only", "live", capital, sessions, nifty, now=now),
+                self.create("Market model + news", "live", capital, with_news, nifty, now=now, uses="news")]
+        with self._writing, self._open() as db:
+            db.executemany("UPDATE accounts SET twin = ? WHERE id = ?", [pair[::-1], pair])
+        return pair
+
+    def advance(self, sessions: Sessions, nifty: dict[str, float], with_news: Sessions | None = None):
         """Bring every live account up to the newest session."""
         with self._writing, self._open() as db:
-            for row in db.execute("SELECT id FROM accounts WHERE mode = 'live'").fetchall():
-                self._advance(db, row["id"], sessions, nifty)
+            for row in db.execute("SELECT id, uses FROM accounts WHERE mode = 'live'").fetchall():
+                if row["uses"] == "market":
+                    self._advance(db, row["id"], sessions, nifty)
+                elif with_news is not None:
+                    self._advance(db, row["id"], with_news, nifty)
 
     def delete(self, account: int) -> bool:
         with self._writing, self._open() as db:
@@ -107,6 +132,8 @@ class Accounts:
         last = db.execute("SELECT * FROM days WHERE account = ? ORDER BY date DESC LIMIT 1", (account,)).fetchone()
         nifty_value, all_value = (last["nifty"], last["all_stocks"]) if last else (row["capital"], row["capital"])
         nifty_close, first = row["nifty_close"], last is None
+        if row["uses"] == "news" and state.last_session in sessions:
+            redecide(state, sessions[state.last_session], rules)    # news since the last update may change the orders
 
         for date, bars in sessions.items():
             if date < row["start"] or (state.last_session and date <= state.last_session):
@@ -155,7 +182,7 @@ class Accounts:
         for key in ("nifty", "all_stocks"):
             summary[f"{key}_return"] = days[-1][key] / capital - 1 if days else 0.0
         out = {"id": row["id"], "name": row["name"], "mode": row["mode"], "capital": capital, "start": row["start"],
-               "created": row["created"], "sessions": len(days), "last_session": days[-1]["date"] if days else None,
+               "uses": row["uses"], "twin": row["twin"], "created": row["created"], "sessions": len(days), "last_session": days[-1]["date"] if days else None,
                "summary": summary}
         if detail:
             state = State.from_dict(json.loads(row["state"]))
